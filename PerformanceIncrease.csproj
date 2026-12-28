@@ -1,0 +1,101 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>PerformanceIncrease</AssemblyName>
+    <RootNamespace>PerformanceIncrease</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <DebugType>portable</DebugType>
+    <Version>3.0.0</Version>
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+
+    <!-- Override on the command line if Haste lives somewhere unusual:
+           dotnet build -c Release -p:HasteManaged="D:\Games\Haste\Haste_Data\Managed"      -->
+  </PropertyGroup>
+
+  <!-- Probe the usual Steam library locations. First hit wins; an explicit
+       -p:HasteManaged beats them all. -->
+  <PropertyGroup>
+    <_HasteSuffix>steamapps\common\Haste\Haste_Data\Managed</_HasteSuffix>
+    <HasteManaged Condition="'$(HasteManaged)' == '' AND Exists('$(MSBuildProgramFiles32)\Steam\$(_HasteSuffix)')">$(MSBuildProgramFiles32)\Steam\$(_HasteSuffix)</HasteManaged>
+    <HasteManaged Condition="'$(HasteManaged)' == '' AND Exists('$(ProgramW6432)\Steam\$(_HasteSuffix)')">$(ProgramW6432)\Steam\$(_HasteSuffix)</HasteManaged>
+    <HasteManaged Condition="'$(HasteManaged)' == '' AND Exists('C:\Steam\$(_HasteSuffix)')">C:\Steam\$(_HasteSuffix)</HasteManaged>
+    <HasteManaged Condition="'$(HasteManaged)' == '' AND Exists('D:\Steam\$(_HasteSuffix)')">D:\Steam\$(_HasteSuffix)</HasteManaged>
+    <HasteManaged Condition="'$(HasteManaged)' == '' AND Exists('D:\SteamLibrary\$(_HasteSuffix)')">D:\SteamLibrary\$(_HasteSuffix)</HasteManaged>
+    <HasteManaged Condition="'$(HasteManaged)' == '' AND Exists('E:\SteamLibrary\$(_HasteSuffix)')">E:\SteamLibrary\$(_HasteSuffix)</HasteManaged>
+  </PropertyGroup>
+
+  <Target Name="CheckHastePath" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(HasteManaged)' == '' OR !Exists('$(HasteManaged)\Assembly-CSharp.dll')"
+           Text="Could not find Haste's Managed folder. Pass it explicitly:%0A  dotnet build -c Release -p:HasteManaged=&quot;X:\path\to\Haste\Haste_Data\Managed&quot;" />
+    <Message Importance="high" Text="Haste Managed: $(HasteManaged)" />
+  </Target>
+
+  <!-- Most of what this mod improves is private or internal. Krafs.Publicizer
+       makes them reachable at compile time and adds IgnoresAccessChecksTo for run
+       time. PublicizedDir skips it and uses DLLs that were publicized beforehand. -->
+  <ItemGroup Condition="'$(PublicizedDir)' == ''">
+    <PackageReference Include="Krafs.Publicizer" Version="2.2.1" PrivateAssets="all" />
+    <Publicize Include="Assembly-CSharp" />
+    <Publicize Include="Zorro.Core.Runtime" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PublicizedDir)' == ''">
+    <Compile Remove="src\Publicized.cs" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_Pub>$(PublicizedDir)</_Pub>
+    <_Pub Condition="'$(_Pub)' == ''">$(HasteManaged)</_Pub>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(_Pub)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Landfall.WorldGenerator"><HintPath>$(_Pub)\Landfall.WorldGenerator.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Zorro.Core.Runtime"><HintPath>$(_Pub)\Zorro.Core.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Coffee.UIParticle"><HintPath>$(HasteManaged)\Coffee.UIParticle.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(HasteManaged)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Haste.Mmhooks"><HintPath>$(HasteManaged)\Haste.Mmhooks.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Landfall.Modding"><HintPath>$(HasteManaged)\Landfall.Modding.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="MonoMod.RuntimeDetour"><HintPath>$(HasteManaged)\MonoMod.RuntimeDetour.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Sirenix.Serialization"><HintPath>$(HasteManaged)\Sirenix.Serialization.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Collections"><HintPath>$(HasteManaged)\Unity.Collections.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Localization"><HintPath>$(HasteManaged)\Unity.Localization.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Mathematics"><HintPath>$(HasteManaged)\Unity.Mathematics.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Splines"><HintPath>$(HasteManaged)\Unity.Splines.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Zorro.Settings.Runtime"><HintPath>$(HasteManaged)\Zorro.Settings.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(HasteManaged)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(HasteManaged)\UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(HasteManaged)\UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(HasteManaged)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(HasteManaged)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- The mod loader does Assembly.LoadFrom on every *.dll it finds below the folder
+       it is given, so only dist/ (this one DLL) is safe to hand to the game. -->
+  <Target Name="StageForDeploy" AfterTargets="Build">
+    <ItemGroup>
+      <DeployFiles Include="$(TargetPath)" />
+    </ItemGroup>
+    <RemoveDir Directories="$(MSBuildProjectDirectory)\dist" />
+    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(MSBuildProjectDirectory)\dist" />
+    <Message Importance="high" Text="Deploy folder ready: $(MSBuildProjectDirectory)\dist" />
+  </Target>
+
+  <!-- MonoMod.Backports ships netstandard2.1 polyfills that collide with the real
+       BCL types, so it has to go before the compiler sees it. -->
+  <Target Name="DropBackportsReferences"
+          AfterTargets="ResolveAssemblyReferences"
+          BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <ReferencePath Remove="@(ReferencePath)"
+                     Condition="$([System.String]::Copy('%(Filename)').Contains('Backports'))" />
+      <ReferencePathWithRefAssemblies Remove="@(ReferencePathWithRefAssemblies)"
+                     Condition="$([System.String]::Copy('%(Filename)').Contains('Backports'))" />
+    </ItemGroup>
+  </Target>
+
+</Project>
